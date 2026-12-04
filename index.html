@@ -143,7 +143,18 @@ sk.onclick=function(){var o=dr.style.display==="none";dr.style.display=o?"block"
 // export
 var dlg=document.getElementById("dlg");
 function show(t){document.getElementById("dmsg").textContent=t;dlg.showModal()}
-document.getElementById("export").onclick=function(){show(MESSAGE)};
+document.getElementById("export").onclick=function(){
+  var html="<!DOCTYPE html>\n"+document.documentElement.outerHTML;
+  var blob=new Blob([html],{type:"text/html;charset=utf-8"});
+  var url=URL.createObjectURL(blob);
+  var link=document.createElement("a");
+  link.href=url;
+  link.download="wellness-dashboard.html";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+};
 document.getElementById("dclose").onclick=function(){dlg.close()};
 // easter egg
 var c=0,t=document.getElementById("toast");
