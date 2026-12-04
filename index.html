@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wellness Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f3;--tile:#fff;--ink:#1f2933;--mute:#66707c;--line:#d9dde3;--accent:#f2b705;--good:#1a9e6b;--bad:#d64545;--warn:#fff4dc;--warnink:#7a5200;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171b;--tile:#1f242a;--ink:#eceff3;--mute:#98a2ae;--line:#33393f;--warn:#3a2f10;--warnink:#f5d98a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14171b;--tile:#1f242a;--ink:#eceff3;--mute:#98a2ae;--line:#33393f;--warn:#3a2f10;--warnink:#f5d98a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans Thai",system-ui,sans-serif;line-height:1.5}
+header{background:var(--tile);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.logo{width:28px;height:28px;border-radius:6px;background:var(--accent);display:grid;place-items:center;font-weight:700;color:#1f2933;cursor:pointer;border:0;font-size:16px}
+header h1{font-size:15px;margin:0;flex:1}
+.export-hint{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+  color:var(--bad);font-size:11px;font-weight:700;line-height:1;white-space:nowrap;
+  animation:export-hint-bounce 1.25s ease-in-out infinite}
+.export-hint-arrow{width:38px;height:25px;overflow:visible}
+@keyframes export-hint-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){.export-hint{animation:none}}
+.btn{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+.btn:focus-visible,.logo:focus-visible,.kpi:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn.on{background:var(--accent);color:#1f2933;border-color:var(--accent);font-weight:600}
+main{max-width:960px;margin:0 auto;padding:14px;display:grid;gap:12px}
+.alert{background:var(--warn);color:var(--warnink);border-left:4px solid var(--accent);padding:10px 14px;border-radius:6px;font-size:14px}
+.slicer{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mute)}
+.status{background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-weight:600;min-height:46px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+@media(min-width:720px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--tile);border:1px solid var(--line);border-radius:8px;padding:14px}
+.kpi{cursor:default;text-align:left;font:inherit;color:inherit}
+.kpi small{color:var(--mute);font-size:12px;display:block}
+.kpi b{font-size:28px;display:block;line-height:1.2;margin:4px 0}
+.kpi span{font-size:12px;color:var(--mute)}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:8px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s ease}
+.kpi.drill{cursor:pointer;border:1px solid var(--accent)}
+.row{display:grid;gap:12px}
+@media(min-width:720px){.row{grid-template-columns:3fr 2fr}}
+.tile h2{font-size:14px;margin:0 0 8px}
+svg{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--mute);flex-wrap:wrap;margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.drillbox{display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px}
+.drillbox.open{display:block}
+.drillbox li{margin:2px 0}
+footer{text-align:center;color:var(--mute);font-size:12px;padding:8px 0 20px}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--tile);color:var(--ink);max-width:min(420px,90vw);padding:22px;font-family:inherit}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog p{font-size:16px;margin:0 0 16px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .3s}
+.toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="logo" id="logo" aria-label="โลโก้">W</button>
+  <h1>Wellness Dashboard · รายงานสุขภาพใจ</h1>
+  <div class="export-hint" aria-label="กดปุ่ม Export ตรงนี้">
+    <span class="export-hint-text">กดตรงนี้</span>
+    <svg class="export-hint-arrow" viewBox="0 0 42 28" aria-hidden="true">
+      <path d="M3 23 C12 4, 25 3, 35 13 M26 5 L36 14 L25 18"
+        fill="none" stroke="currentColor" stroke-width="2.8"
+        stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <button class="btn" id="export">Export</button>
+</header>
+<main>
+  <div class="alert">⚠️ ตรวจพบ Anomaly: ผู้ใช้ทำงานหนักเกินค่าเฉลี่ย 300% ระบบแนะนำให้พักทันที</div>
+
+  <div class="slicer" role="group" aria-label="ตัวกรองช่วงเวลา">
+    <span>Date:</span>
+    <button class="btn on" data-k="today">วันนี้</button>
+    <button class="btn" data-k="tom">พรุ่งนี้</button>
+    <button class="btn" data-k="all">ตลอดไป</button>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <section class="kpis">
+    <div class="tile kpi"><small>ระดับความเหนื่อย</small><b style="color:var(--bad)">สูง</b><span>เป้าหมาย: ลดลง ▼</span><div class="bar"><i data-w="85" style="background:var(--bad)"></i></div></div>
+    <div class="tile kpi"><small>ชั่วโมงนอนที่ควรได้</small><b>8 ชม.</b><span>Target · ไม่ต่อรอง</span><div class="bar"><i data-w="100"></i></div></div>
+    <div class="tile kpi"><small>ความอิ่มของท้อง</small><b id="full">0%</b><span>เติมให้ถึง 100%</span><div class="bar"><i id="fullbar" data-w="0" style="background:var(--good)"></i></div></div>
+    <button class="tile kpi drill" id="skill" aria-expanded="false"><small>ความเก่ง (กดดูรายละเอียด)</small><b>∞</b><span>ไม่มี Upper Limit</span><div class="bar"><i data-w="100"></i></div></button>
+  </section>
+
+  <div class="tile drillbox" id="drill" style="display:none">
+    <h2>Drill-down · ความเก่งแยกตามหมวด</h2>
+    <ul>
+      <li>การทำ Dashboard และอ่านข้อมูล: เก่งมาก</li>
+      <li>การแบกงานไว้คนเดียว: เก่งเกินไปแล้ว</li>
+      <li>การเป็นคนที่คนอื่นไว้ใจ: สูงสุด</li>
+      <li id="hidden"></li>
+    </ul>
+  </div>
+
+  <section class="row">
+    <div class="tile">
+      <h2>ความเหนื่อยล้าช่วงนี้ พร้อม Forecast</h2>
+      <svg viewBox="0 0 400 200" role="img" aria-label="กราฟเส้นความเหนื่อยพุ่งขึ้นแล้วคาดว่าจะลดลงหลังพักผ่อน">
+        <g stroke="var(--line)" stroke-width="1"><line x1="30" y1="20" x2="390" y2="20"/><line x1="30" y1="70" x2="390" y2="70"/><line x1="30" y1="120" x2="390" y2="120"/><line x1="30" y1="170" x2="390" y2="170"/></g>
+        <rect x="250" y="20" width="140" height="150" fill="var(--accent)" opacity=".12"/>
+        <polyline id="l1" fill="none" stroke="var(--bad)" stroke-width="3" stroke-linejoin="round" points="30,150 80,135 130,120 180,90 230,50 250,35"/>
+        <polyline id="l2" fill="none" stroke="var(--good)" stroke-width="3" stroke-dasharray="6 5" points="250,35 290,70 330,110 370,145 390,155"/>
+        <circle cx="250" cy="35" r="5" fill="var(--bad)"/>
+        <text x="256" y="16" font-size="11" fill="var(--mute)">Forecast หลังพัก</text>
+        <text x="30" y="188" font-size="11" fill="var(--mute)">สัปดาห์ก่อน</text>
+        <text x="200" y="188" font-size="11" fill="var(--mute)">วันนี้</text>
+        <text x="340" y="188" font-size="11" fill="var(--mute)">พรุ่งนี้+</text>
+      </svg>
+      <div class="legend"><span><i style="background:var(--bad)"></i>ข้อมูลจริง</span><span><i style="background:var(--good)"></i>คาดการณ์</span></div>
+    </div>
+    <div class="tile">
+      <h2>สิ่งที่ควรทำคืนนี้</h2>
+      <svg viewBox="0 0 200 160" id="pie" role="img" aria-label="นอน 45% กินของอร่อย 25% ดูอนิเมะ 20% ปิดคอม 10%"></svg>
+      <div class="legend"><span><i style="background:#5b6fd6"></i>นอน 45%</span><span><i style="background:var(--accent)"></i>กินของอร่อย 25%</span><span><i style="background:#e0568f"></i>ดูอนิเมะ 20% 🍿</span><span><i style="background:var(--good)"></i>ปิดคอม 10%</span></div>
+    </div>
+  </section>
+  <footer>Data source: คนที่หวังดีกับคุณ · Last refresh: วันนี้ ❤️</footer>
+</main>
+<dialog id="dlg"><p id="dmsg"></p><button class="btn on" id="dclose">รับทราบ</button></dialog>
+<div class="toast" id="toast"></div>
+<script>
+// ===== แก้ข้อความตรงนี้ =====
+var NAME = "แพง";
+var MESSAGE = "แพง ช่วงนี้เหนื่อยมากเลยนะ เก่งมากแล้ว วันนี้พักบ้าง กินให้อิ่ม แล้วนอนยาวๆ นะ เราเป็นห่วงและเชียร์อยู่ตรงนี้เสมอ";
+// ============================
+var msgs={today:"วันนี้: มีคนเป็นห่วง"+NAME+"อยู่ ลองวางงานแล้วหายใจลึกๆ",tom:"พรุ่งนี้: มีคนเป็นห่วง"+NAME+"อยู่ งานเดิมยังอยู่ แต่"+NAME+"จะมีแรงกว่าเดิม",all:"ตลอดไป: มีคนเป็นห่วง"+NAME+"อยู่ ไม่มีวันหมดอายุ"};
+var st=document.getElementById("status");
+st.textContent=msgs.today;
+document.querySelectorAll(".slicer .btn").forEach(function(b){b.onclick=function(){
+  document.querySelectorAll(".slicer .btn").forEach(function(x){x.classList.remove("on")});
+  b.classList.add("on");st.textContent=msgs[b.dataset.k];
+}});
+// bars + count-up
+setTimeout(function(){document.querySelectorAll(".bar i").forEach(function(i){i.style.width=i.dataset.w+"%"})},200);
+var n=0,full=document.getElementById("full"),fb=document.getElementById("fullbar");
+function fill(){if(n<100){n+=1;full.textContent=n+"%";fb.style.width=n+"%";setTimeout(fill,40)}else{full.textContent="100% ✓"}}
+setTimeout(fill,900);
+// pie
+(function(){
+  var d=[[45,"#5b6fd6"],[25,"#f2b705"],[20,"#e0568f"],[10,"#1a9e6b"]],a=-Math.PI/2,cx=100,cy=80,R=62,r=36,h="";
+  d.forEach(function(s){var b=a+s[0]/100*2*Math.PI,l=s[0]>50?1:0;
+    var p=[cx+R*Math.cos(a),cy+R*Math.sin(a),cx+R*Math.cos(b),cy+R*Math.sin(b),cx+r*Math.cos(b),cy+r*Math.sin(b),cx+r*Math.cos(a),cy+r*Math.sin(a)];
+    h+='<path d="M'+p[0]+' '+p[1]+' A'+R+' '+R+' 0 '+l+' 1 '+p[2]+' '+p[3]+' L'+p[4]+' '+p[5]+' A'+r+' '+r+' 0 '+l+' 0 '+p[6]+' '+p[7]+' Z" fill="'+s[1]+'"/>';a=b});
+  h+='<text x="100" y="85" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)">Rest 100%</text>';
+  document.getElementById("pie").innerHTML=h;
+})();
+// drill-down
+var sk=document.getElementById("skill"),dr=document.getElementById("drill");
+document.getElementById("hidden").textContent="ข้อมูลที่ซ่อนอยู่: "+NAME+"ไม่ต้องเก่งตลอดเวลาก็ได้ พักก็ยังเป็นคนเก่งอยู่ดี 💛";
+sk.onclick=function(){var o=dr.style.display==="none";dr.style.display=o?"block":"none";sk.setAttribute("aria-expanded",o)};
+// export
+var dlg=document.getElementById("dlg");
+function show(t){document.getElementById("dmsg").textContent=t;dlg.showModal()}
+document.getElementById("export").onclick=function(){show(MESSAGE)};
+document.getElementById("dclose").onclick=function(){dlg.close()};
+// easter egg
+var c=0,t=document.getElementById("toast");
+document.getElementById("logo").onclick=function(){c++;if(c>=5){c=0;t.textContent="พักได้แล้วนะ 🌙";t.classList.add("show");setTimeout(function(){t.classList.remove("show")},2800)}};
+</script>
+</body>
+</html>
